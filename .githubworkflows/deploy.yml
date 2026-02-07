@@ -1,11 +1,11 @@
-name: Django CI/CD
+name: Full DevOps CI/CD Pipeline
 
 on:
   push:
     branches: [ main ]
 
 jobs:
-  deploy:
+  build-test-analyze-deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -17,15 +17,23 @@ jobs:
       with:
         python-version: '3.11'
 
-    - name: Install requirements
+    - name: Install dependencies
       run: |
         pip install -r requirements.txt
         pip install django
 
-    - name: Django check
-      run: python manage.py check
+    - name: Django project check
+      run: |
+        python manage.py check
 
-    - name: Deploy to EC2
+    # 🔍 SONARQUBE ANALYSIS
+    - name: SonarCloud Scan
+      uses: sonarsource/sonarcloud-github-action@master
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+    # 🚀 DEPLOY TO EC2
+    - name: Deploy to AWS EC2
       uses: appleboy/ssh-action@master
       with:
         host: ${{ secrets.EC2_HOST }}
