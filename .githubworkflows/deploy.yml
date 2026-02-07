@@ -1,0 +1,41 @@
+name: Django CI/CD
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install requirements
+      run: |
+        pip install -r requirements.txt
+        pip install django
+
+    - name: Django check
+      run: python manage.py check
+
+    - name: Deploy to EC2
+      uses: appleboy/ssh-action@master
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ubuntu
+        key: ${{ secrets.EC2_KEY }}
+        script: |
+          cd django-devops-project
+          git pull
+          source venv/bin/activate
+          pip install -r requirements.txt
+          python manage.py migrate
+          pkill -f runserver || true
+          nohup python manage.py runserver 0.0.0.0:8000 &
